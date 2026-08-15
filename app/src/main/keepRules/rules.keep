@@ -1,0 +1,20 @@
+# Add project specific R8 rules here.
+# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+#
+# For more details, see
+#   https://d.android.com/r/tools/r8/keep-rules
+
+# If your project uses WebView with JS, uncomment the following
+# and specify the fully qualified class name to the JavaScript interface
+# class:
+#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
+#   public *;
+#}
+
+# ---- deNCM：JNI 反射依赖（native-lib.cpp 按名称/签名查找，禁止 R8 裁剪/改名）----
+# NativeBridge：external fun 由 JNI 按符号名绑定
+-keep class com.example.dencm.decrypt.NativeBridge { *; }
+# NcmMeta：JNI 通过 <init>(String×4, int, int, byte[]) 构造
+-keep class com.example.dencm.decrypt.NcmMeta { *; }
+# ProgressCallback：JNI 通过 GetMethodID("onProgress","(F)V") 回调
+-keep class com.example.dencm.decrypt.ProgressCallback { *; }

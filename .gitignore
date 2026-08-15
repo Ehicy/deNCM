@@ -1,0 +1,33 @@
+*.iml
+.gradle
+.gradle-home
+.kotlin
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+.native-obj
+local.properties
+debug.keystore
+*.apk
+*.hprof
+.build.log
+
+# 本地开发文档（含本机路径/设备信息，保留在本地、不公开）
+/docs
+/PLAN.md
+# 本机宿主回归脚本（含本机 MinGW 路径，不公开）
+/scripts/smoke-*.ps1
+/scripts/smoke*-main.cpp
+# 上游测试样本（含音频内容，不随仓库分发，保证 README 声明成立）
+/vendor/ncmdump/test/

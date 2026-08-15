@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">deNCM</string>
+
+    <!-- 主界面 -->
+    <string name="choose_folder">选择文件夹</string>
+    <string name="rescan_folder">重新扫描</string>
+    <string name="choose_songs_folder">选择歌曲文件夹</string>
+    <string name="output_label">输出位置</string>
+    <string name="output_media">下载/Music</string>
+    <string name="output_source">源文件夹</string>
+    <string name="output_custom">自定义目录</string>
+    <string name="format_label">输出格式</string>
+    <string name="format_original">原格式</string>
+    <string name="select_all">全选</string>
+    <string name="clear_all">清空</string>
+    <string name="selected_count">已选 %1$d 首</string>
+    <string name="start_convert">开始转换</string>
+    <string name="converting">转换中 %1$d/%2$d</string>
+    <string name="scanning">正在扫描文件夹…</string>
+
+    <!-- 空态 -->
+    <string name="empty_title">还没有选择文件夹</string>
+    <string name="empty_desc">选择包含 .ncm 文件的文件夹\n列表会自动扫描其中所有子文件夹</string>
+    <string name="no_ncm">这个文件夹里没有找到 .ncm 文件</string>
+
+    <!-- 任务状态 -->
+    <string name="stage_queued">等待</string>
+    <string name="stage_preparing">准备中</string>
+    <string name="stage_decrypting">解密中</string>
+    <string name="stage_transcoding">转码中</string>
+    <string name="stage_writing">写入中</string>
+    <string name="stage_done">完成</string>
+    <string name="stage_failed">失败</string>
+    <string name="retry">重试</string>
+
+    <!-- 其他 -->
+    <string name="folder_files_count">%1$d 个文件</string>
+    <string name="unknown_meta">未知曲目</string>
+    <string name="bitrate_kbps">%1$dkbps</string>
+    <string name="cancel">取消</string>
+    <string name="dialog_output_title">选择输出位置</string>
+    <string name="output_in">输出到</string>
+
+    <!-- 进度 -->
+    <string name="progress_summary">转换进度 %1$d/%2$d · %3$d%%</string>
+    <string name="detail_toggle">详情</string>
+    <string name="already_generated">已生成</string>
+
+    <!-- 页签 -->
+    <string name="tab_ncm">NCM 转换</string>
+    <string name="tab_transfer">直接转移</string>
+    <string name="start_transfer">开始转移</string>
+    <string name="no_others">没有可转移的音频文件</string>
+</resources>

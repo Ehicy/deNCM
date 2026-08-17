@@ -42,18 +42,26 @@ fun WavyBar(
     val accent = MonetAccents.current()
     val fill = fillColor ?: accent.accent
     val glow = glowColor ?: accent.accentGlow
-    val transition = rememberInfiniteTransition(label = "wavy")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
-        label = "wavyPhase",
-    )
     val animatedProgress by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = bouncySpring(),
         label = "wavyProgress",
     )
+
+    // 波浪爬行只在 0 < 进度 < 100 时动画：0/100 时静止，省动画资源也不"干扭"
+    val crawling = animatedProgress > 0f && animatedProgress < 1f
+    val phase = if (crawling) {
+        val transition = rememberInfiniteTransition(label = "wavy")
+        val ph by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart),
+            label = "wavyPhase",
+        )
+        ph
+    } else {
+        0f
+    }
 
     Canvas(modifier = modifier.fillMaxWidth().height(12.dp)) {
         val w = size.width

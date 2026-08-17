@@ -3,17 +3,9 @@ package com.example.dencm.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,22 +55,19 @@ import com.example.dencm.R
 import com.example.dencm.decrypt.DecryptViewModel
 import com.example.dencm.decrypt.OutputFormat
 import com.example.dencm.decrypt.Prefs
-import com.example.dencm.decrypt.TaskStage
-import com.example.dencm.decrypt.TaskState
 
 /**
  * 主屏（唯一界面）布局：顶栏 → 玻璃控制区（选歌曲文件夹 / 输出格式 / 输出位置）→
- * 页签（NCM 转换 / 直接转移）→ 文件列表 → 底部栏（全选 / 总数 / 波浪总进度 + 详情 / 开始）。
+ * 页签（NCM 转换 / 直接转移）→ 文件列表 → 底部栏（全选 / 总数 / 波浪总进度 / 开始）。
  * 全部状态来自 DecryptViewModel，本层零业务逻辑。
  * 视觉语言（用户定稿）：毛玻璃+悬浮投影（面板无描边）、Monet 强调色（深色亮/浅色暗）、
- * 非线性弹簧动画（bouncySpring）、波浪"方便面"进度条（WavyBar）。
+ * 非线性弹簧动画（bouncySpring）、波浪"方便面"总进度条（WavyBar）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NcmScreen(vm: DecryptViewModel) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val isDark = isSystemInDarkTheme()
     val accent = MonetAccents.current()
 
     LaunchedEffect(Unit) {
@@ -137,11 +123,6 @@ fun NcmScreen(vm: DecryptViewModel) {
                 doneCount = state.doneCount,
                 totalCount = state.tasks.size,
                 overallProgress = state.overallProgress,
-                activeTasks = currentList.mapNotNull { f ->
-                    val st = state.tasks[f.uri.toString()] ?: return@mapNotNull null
-                    if (st.stage == TaskStage.DONE || st.stage == TaskStage.FAILED) null
-                    else f.name to st
-                },
                 isRunning = state.isRunning,
                 startLabel = if (state.tab == 0) stringResource(R.string.start_convert) else stringResource(R.string.start_transfer),
                 onSelectAll = vm::selectAll,
@@ -386,14 +367,12 @@ private fun BottomBar(
     doneCount: Int,
     totalCount: Int,
     overallProgress: Float,
-    activeTasks: List<Pair<String, TaskState>>,
     isRunning: Boolean,
     startLabel: String,
     onSelectAll: () -> Unit,
     onClearAll: () -> Unit,
     onStart: () -> Unit,
 ) {
-    var showDetail by remember { mutableStateOf(false) }
     val accent = MonetAccents.current()
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.94f),
@@ -406,59 +385,18 @@ private fun BottomBar(
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // 常驻总进度 + 可折叠详情（有任务时显示）
-            if (totalCount > 0) {
+            // 常驻总进度（M18：仅 完成数/总数 的简单比例条，无单曲进度、无详情面板；
+            // 仅运行中显示，跑完即整体消失，避免 100% 上继续扭动）
+            if (isRunning && totalCount > 0) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = activeTasks.isNotEmpty()) { showDetail = !showDetail },
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.progress_summary, doneCount, totalCount, (overallProgress * 100).toInt()),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (activeTasks.isNotEmpty()) {
-                            Text(
-                                text = stringResource(R.string.detail_toggle) + if (showDetail) " ▴" else " ▾",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(R.string.progress_summary, doneCount, totalCount, (overallProgress * 100).toInt()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(8.dp))
                     WavyBar(progress = overallProgress, modifier = Modifier.fillMaxWidth())
-
-                    AnimatedVisibility(
-                        visible = showDetail && activeTasks.isNotEmpty(),
-                        enter = expandVertically(
-                            spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            )
-                        ) + fadeIn(bouncySpring()),
-                        exit = shrinkVertically(
-                            spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMediumLow,
-                            )
-                        ) + fadeOut(),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .padding(top = 10.dp)
-                                .verticalScroll(rememberScrollState())
-                                .heightIn(max = 220.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            activeTasks.forEach { (name, st) ->
-                                DetailProgressRow(name = name, state = st)
-                            }
-                        }
-                    }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
@@ -504,45 +442,4 @@ private fun BottomBar(
             }
         }
     }
-}
-
-/** 详情面板中的单行：文件名 + 阶段 + 百分比 + 单条进度。 */
-@Composable
-private fun DetailProgressRow(name: String, state: TaskState) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = name,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stageLabel(state.stage),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "${((state.progress ?: 0f) * 100).toInt()}%",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        WavyBar(progress = state.progress ?: 0f, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-internal fun stageLabel(stage: TaskStage): String = when (stage) {
-    TaskStage.QUEUED -> stringResource(R.string.stage_queued)
-    TaskStage.PREPARING -> stringResource(R.string.stage_preparing)
-    TaskStage.DECRYPTING -> stringResource(R.string.stage_decrypting)
-    TaskStage.TRANSCODING -> stringResource(R.string.stage_transcoding)
-    TaskStage.WRITING -> stringResource(R.string.stage_writing)
-    TaskStage.DONE -> stringResource(R.string.stage_done)
-    TaskStage.FAILED -> stringResource(R.string.stage_failed)
 }

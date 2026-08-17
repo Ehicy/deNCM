@@ -11,7 +11,7 @@ import com.example.dencm.ui.NcmScreen
 import com.example.dencm.ui.theme.DeNCMTheme
 
 /**
- * 单 Activity 入口（唯一界面 = NcmScreen）。
+ * 单 Activity 入口（唯一界面 = Ncm Screen）。
  * - 零运行时权限：源文件走 SAF、输出走 MediaStore/SAF，minSdk 36 下无需任何存储权限
  * - edge-to-edge + 动态取色主题（Android 12+ 壁纸取色）
  * - 启动时后台清理上次遗留的任务缓存（cache/ncm），不阻塞首帧

@@ -55,11 +55,11 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
         val failedCount: Int get() = tasks.values.count { it.stage == TaskStage.FAILED }
         val finishedCount: Int get() = doneCount + failedCount
 
-        /** 总进度：所有已开始任务的进度均值（0..1）。 */
+        /** 总进度（M18）：完成数(成功+失败)/总数 —— 简单比例，如 100/600 → 1/6；不展示单曲进度。 */
         val overallProgress: Float
             get() {
-                val started = tasks.values.mapNotNull { it.progress }
-                return if (started.isEmpty()) 0f else started.sum() / started.size
+                val t = tasks.size
+                return if (t == 0) 0f else finishedCount.toFloat() / t
             }
     }
 
@@ -317,19 +317,19 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
     private fun runCopyTask(file: NcmFile, target: OutputTarget) {
         val key = file.uri.toString()
         val dir = TempFiles.taskDir(getApplication(), "xfer_" + key.hashCode().toUInt().toString(16))
-        fun update(stage: TaskStage, msg: String? = null, out: String? = null, progress: Float? = null) {
-            _ui.update { s -> s.copy(tasks = s.tasks + (key to TaskState(stage, msg, out, progress))) }
+        fun update(stage: TaskStage, msg: String? = null, out: String? = null) {
+            _ui.update { s -> s.copy(tasks = s.tasks + (key to TaskState(stage, msg, out))) }
         }
         try {
-            update(TaskStage.PREPARING, progress = StageWeights.PREPARING)
+            update(TaskStage.PREPARING)
             val src = File(dir, file.name)
             if (!TempFiles.copyFromUri(getApplication(), file.uri, src, file.size)) {
                 throw IOException("读取源文件失败(已拷贝 ${src.length()}B / 应 ${file.size}B)")
             }
-            update(TaskStage.WRITING, progress = StageWeights.WRITING)
+            update(TaskStage.WRITING)
             val ext = file.name.substringAfterLast('.', "").lowercase()
             val savedPath = OutputSaver.save(getApplication(), src, target, file.name, OutputSaver.mimeFor(ext))
-            update(TaskStage.DONE, out = savedPath, progress = 1f)
+            update(TaskStage.DONE, out = savedPath)
             _ui.update { s -> s.copy(generatedOtherKeys = s.generatedOtherKeys + key) }
         } catch (e: Exception) {
             update(TaskStage.FAILED, msg = e.message ?: "失败")
@@ -342,11 +342,11 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
     private fun runTask(file: NcmFile, target: OutputTarget, format: OutputFormat) {
         val key = file.uri.toString()
         val dir = TempFiles.taskDir(getApplication(), key.hashCode().toUInt().toString(16))
-        fun update(stage: TaskStage, msg: String? = null, out: String? = null, progress: Float? = null) {
-            _ui.update { s -> s.copy(tasks = s.tasks + (key to TaskState(stage, msg, out, progress))) }
+        fun update(stage: TaskStage, msg: String? = null, out: String? = null) {
+            _ui.update { s -> s.copy(tasks = s.tasks + (key to TaskState(stage, msg, out))) }
         }
         try {
-            update(TaskStage.PREPARING, progress = StageWeights.PREPARING)
+            update(TaskStage.PREPARING)
             // 用原文件名做缓存名：lib 的 Dump 按"输入文件名换扩展名"命名产物，
             // findDecrypted 才能按原名找到（保持原名语义也一致）
             val src = File(dir, file.name)
@@ -356,17 +356,14 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
             // 全量文件上读元数据（精确，含封面）
             val meta = NativeBridge.readMeta(src.absolutePath)
 
-            update(TaskStage.DECRYPTING, progress = StageWeights.DECRYPT_START)
-            val decryptSpan = StageWeights.DECRYPT_END - StageWeights.DECRYPT_START
-            val rc = NativeBridge.decrypt(src.absolutePath, dir.absolutePath) { f ->
-                update(TaskStage.DECRYPTING, progress = StageWeights.DECRYPT_START + f * decryptSpan)
-            }
+            update(TaskStage.DECRYPTING)
+            // M18：不再上报单曲字节进度（省资源），总进度按 完成数/总数 计算
+            val rc = NativeBridge.decrypt(src.absolutePath, dir.absolutePath)
             if (rc != 0) throw IOException("解密失败(${ErrorMessages.of(rc)}) 源=${src.length()}B")
             val decrypted = findDecrypted(dir, file.baseName)
                 ?: throw IOException("解密产物缺失")
 
-            update(TaskStage.TRANSCODING, progress = StageWeights.TRANSCODE_START)
-            val transcodeSpan = StageWeights.TRANSCODE_END - StageWeights.TRANSCODE_START
+            update(TaskStage.TRANSCODING)
             val outFile = File(dir, "converted")
             val rc2 = NativeBridge.convert(
                 input = decrypted.absolutePath,
@@ -376,13 +373,10 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
                 artist = meta?.artist.orEmpty(),
                 album = meta?.album.orEmpty(),
                 cover = meta?.cover,
-                callback = { f ->
-                    update(TaskStage.TRANSCODING, progress = StageWeights.TRANSCODE_START + f * transcodeSpan)
-                },
             )
             if (rc2 != 0) throw IOException(ErrorMessages.of(rc2))
 
-            update(TaskStage.WRITING, progress = StageWeights.WRITING)
+            update(TaskStage.WRITING)
             val ext = outputExt(format, meta)
             val fileName = "${file.baseName}.$ext"
             val savedPath = runCatching {
@@ -395,7 +389,7 @@ class DecryptViewModel(application: Application) : AndroidViewModel(application)
                     throw e
                 }
             }
-            update(TaskStage.DONE, out = savedPath, progress = 1f)
+            update(TaskStage.DONE, out = savedPath)
             // 生成成功：立即标记为已生成（回测集合增量更新，防重复转换）
             _ui.update { s -> s.copy(generatedKeys = s.generatedKeys + key) }
         } catch (e: Exception) {

@@ -1,27 +1,16 @@
 package com.example.dencm.decrypt
 
-/** 单文件任务状态机。 */
+/** 单文件任务状态机（M18：不再展示单曲进度，progress/StageWeights 已移除）。 */
 enum class TaskStage { QUEUED, PREPARING, DECRYPTING, TRANSCODING, WRITING, DONE, FAILED }
 
 data class TaskState(
     val stage: TaskStage,
-    val message: String? = null,     // 失败原因 / 输出位置
-    val outputPath: String? = null,
-    val progress: Float? = null,     // 0..1 单文件阶段加权进度；null=尚未开始
+    val message: String? = null,     // 失败原因
+    val outputPath: String? = null,  // 完成后的输出位置
 ) {
     companion object {
         val QUEUED = TaskState(TaskStage.QUEUED)
     }
-}
-
-/** 单文件总进度的阶段权重（见 docs/plan-m7-progress.md）：准备 0–5%、解密 5–45%、转码 45–95%、写入 95%。 */
-object StageWeights {
-    const val PREPARING = 0.02f
-    const val DECRYPT_START = 0.05f
-    const val DECRYPT_END = 0.45f
-    const val TRANSCODE_START = 0.45f
-    const val TRANSCODE_END = 0.95f
-    const val WRITING = 0.95f
 }
 
 /** 错误码 → 中文消息。 */

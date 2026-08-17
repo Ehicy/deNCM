@@ -51,9 +51,6 @@ fun FileCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
 ) {
-    val active = task != null && task.stage != TaskStage.QUEUED &&
-        task.stage != TaskStage.DONE && task.stage != TaskStage.FAILED
-
     Surface(
         shape = MaterialTheme.shapes.large,
         color = when {
@@ -157,17 +154,6 @@ fun FileCard(
                     task?.stage == TaskStage.DONE -> StatusChip("✓ " + stringResource(R.string.stage_done), MaterialTheme.colorScheme.secondary)
                     task?.stage == TaskStage.FAILED -> StatusChip("✗ " + stringResource(R.string.stage_failed), MaterialTheme.colorScheme.error)
                 }
-            }
-
-            // 进行中的确定值进度条（发光尖端样式）
-            if (active) {
-                WavyBar(
-                    progress = task?.progress ?: 0f,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp),
-                )
-                Spacer(Modifier.height(8.dp))
             }
 
             // 失败：原因 + 重试
